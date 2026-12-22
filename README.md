@@ -3,7 +3,7 @@
 
 > AI-powered health tracking for GLP-1 medication users.
 
-**Live app:** https://myglp1companion.com
+**Live app:** https://www.glpcoach.us
 
 ---
 
