@@ -2,16 +2,47 @@
 
 export const dynamic = 'force-dynamic'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
+
+// signInWithOAuth only builds a URL and navigates to it, so an unreachable
+// backend would strand the user on a browser error page. Check it first.
+async function isAuthReachable() {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 8000)
+  try {
+    const res = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/health`, {
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+      signal: controller.signal,
+    })
+    return res.status < 500
+  } catch {
+    return false
+  } finally {
+    clearTimeout(timeout)
+  }
+}
 
 export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
+  // /auth/callback sends failed sign-ins back here with ?error=auth_failed
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('error') === 'auth_failed') {
+      setError('Sign-in did not complete. Please try again.')
+    }
+  }, [])
+
   async function handleGoogleSignIn() {
     setGoogleLoading(true)
     setError(null)
+
+    if (!(await isAuthReachable())) {
+      setError('Sign-in is temporarily unavailable. Please try again later.')
+      setGoogleLoading(false)
+      return
+    }
 
     const { error } = await createClient().auth.signInWithOAuth({
       provider: 'google',
