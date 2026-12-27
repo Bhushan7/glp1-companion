@@ -86,8 +86,27 @@ after the account is deleted).
 ## Database
 
 Migrations in `supabase/migrations/` are applied by hand in the SQL editor, in
-filename order. They have drifted from production. `supabase/dump_schema.sql`
-dumps the live definitions so a catch-up migration can be written.
+filename order. `006_catch_up_production.sql` matches the repo to the schema
+dumped from production on 2026-12-27. Re-run `supabase/dump_schema.sql` to check
+for new drift.
+
+Row Level Security is on for every table. The `ensure_rls` event trigger turns it
+on for new tables in `public`. `waitlist_signups` and `auth_events` have no
+policies, so only the service role can use them.
+
+Production is looser than a database built from the repo:
+
+| Item | Production | Built from the repo |
+|---|---|---|
+| Foreign keys on `users_profile.id`, `health_logs.user_id`, `weekly_insights.user_id` | no `ON DELETE CASCADE` | cascade |
+| `health_logs.energy_level` 1 to 5 check | missing (the log API checks it) | present |
+| `health_logs.log_date`, `weekly_insights.week_ending`, waitlist fields | nullable | `NOT NULL` |
+| `waitlist_signups.email` | not unique, so the API's duplicate handling never triggers | unique |
+| (user, date) indexes on `health_logs`, `weekly_insights` | only the unique key on `health_logs` | present |
+
+Open issue: the `weekly_insights` policy lets users insert, change and delete
+their own rows. Deleting them resets the 7-day limit in `/api/insights`, which
+calls a paid model.
 
 ## Automated checks
 
