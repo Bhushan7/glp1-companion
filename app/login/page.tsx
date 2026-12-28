@@ -3,6 +3,7 @@
 export const dynamic = 'force-dynamic'
 
 import { useEffect, useState } from 'react'
+import { loginErrorMessage } from '@/lib/auth/errors'
 import { createClient } from '@/lib/supabase/client'
 
 // signInWithOAuth only builds a URL and navigates to it, so an unreachable
@@ -27,11 +28,10 @@ export default function LoginPage() {
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  // /auth/callback sends failed sign-ins back here with ?error=auth_failed
+  // /auth/callback sends failed sign-ins back here with ?error=<code>
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('error') === 'auth_failed') {
-      setError('Sign-in did not complete. Please try again.')
-    }
+    const message = loginErrorMessage(new URLSearchParams(window.location.search).get('error'))
+    if (message) setError(message)
   }, [])
 
   async function handleGoogleSignIn() {
@@ -71,7 +71,7 @@ export default function LoginPage() {
           <h1 className="text-lg font-bold text-gray-900">Sign in to your account</h1>
 
           {error && (
-            <div className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div role="alert" className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700">
               {error}
             </div>
           )}
