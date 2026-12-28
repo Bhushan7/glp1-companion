@@ -104,9 +104,9 @@ Production is looser than a database built from the repo:
 | `waitlist_signups.email` | not unique, so the API's duplicate handling never triggers | unique |
 | (user, date) indexes on `health_logs`, `weekly_insights` | only the unique key on `health_logs` | present |
 
-Open issue: the `weekly_insights` policy lets users insert, change and delete
-their own rows. Deleting them resets the 7-day limit in `/api/insights`, which
-calls a paid model.
+`007_weekly_insights_read_only.sql` leaves users able only to read their own
+`weekly_insights`. Writes go through the service role, so the 7-day limit in
+`/api/insights` cannot be reset by deleting rows.
 
 ## Automated checks
 
