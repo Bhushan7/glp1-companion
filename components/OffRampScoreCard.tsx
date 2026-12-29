@@ -15,15 +15,14 @@ function scoreLabel(score: number): string {
 
 export default function OffRampScoreCard({
   logs,
+  proteinTargetG: proteinTarget,
   isPro,
 }: {
   logs: any[]
+  proteinTargetG: number
   isPro: boolean
 }) {
   // Derive pillar scores from the last 14 days of logs
-  const weightKg: number = logs.find((l) => l.weight_kg != null)?.weight_kg ?? 80
-  const proteinTarget = Math.round(weightKg * 1.2)
-
   // --- Protein consistency ---
   const proteinLogs = logs.filter((l) => l.protein_grams != null)
   let proteinPoints = 0

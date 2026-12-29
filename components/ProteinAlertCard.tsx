@@ -1,14 +1,12 @@
 "use client";
 
 interface Props {
-  weightKg: number;
+  targetG: number;
   avgProteinG: number | null;
   daysLogged: number;
 }
 
-export default function ProteinAlertCard({ weightKg, avgProteinG, daysLogged }: Props) {
-  const target = Math.round(weightKg * 1.2);
-
+export default function ProteinAlertCard({ targetG: target, avgProteinG, daysLogged }: Props) {
   if (daysLogged < 2 || avgProteinG === null) return null;
 
   const pct = Math.round((avgProteinG / target) * 100);

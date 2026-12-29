@@ -83,6 +83,12 @@ after the account is deleted).
 - Nothing deletes old rows yet.
 - For detail behind a `server_error`, read Supabase Dashboard → Logs → Auth.
 
+## Protein target
+
+`lib/protein.ts` is the only place it is calculated: 1.2 g per kg of the latest
+logged `weight_kg` by `log_date`, however old, or 80 kg if none is logged. The
+dashboard, off-ramp score and weekly and daily AI prompts use it.
+
 ## Database
 
 Migrations in `supabase/migrations/` are applied by hand in the SQL editor, in

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { createClient } from '@/lib/supabase/server'
+import { getLatestWeightKg, proteinTargetG } from '@/lib/protein'
 import NavBar from '@/components/NavBar'
 import StatCard from '@/components/StatCard'
 import InsightCard from '@/components/InsightCard'
@@ -57,7 +58,7 @@ export default async function DashboardPage() {
     .toISOString()
     .split('T')[0]
 
-  const [{ data: logs }, { data: insights }] = await Promise.all([
+  const [{ data: logs }, { data: insights }, latestWeightForTarget] = await Promise.all([
     supabase
       .from('health_logs')
       .select('*')
@@ -70,6 +71,8 @@ export default async function DashboardPage() {
       .eq('user_id', user.id)
       .order('week_ending', { ascending: false })
       .limit(4),
+    // Not taken from the 30-day logs above: the latest weight may be older.
+    getLatestWeightKg(supabase, user.id),
   ])
 
   const allLogs = (logs ?? []) as HealthLog[]
@@ -97,7 +100,7 @@ export default async function DashboardPage() {
         )
       : null
 
-  const weightKg = profile?.current_weight_kg ?? profile?.starting_weight_kg ?? 80
+  const proteinTarget = proteinTargetG(latestWeightForTarget)
 
   // Plateau detection: 14+ calendar-day span of weight logs with < 0.5kg variance
   const weightLogs = [...allLogs]
@@ -227,7 +230,7 @@ export default async function DashboardPage() {
         {/* Protein Alert */}
         <div className="mb-4">
           <ProteinAlertCard
-            weightKg={weightKg}
+            targetG={proteinTarget}
             avgProteinG={avgProtein}
             daysLogged={recentLogs.length}
           />
@@ -272,7 +275,7 @@ export default async function DashboardPage() {
 
         {/* Off-Ramp Readiness Score */}
         <div className="mt-6 md:mt-8">
-          <OffRampScoreCard logs={fourteenDayLogs} isPro={isPro} />
+          <OffRampScoreCard logs={fourteenDayLogs} proteinTargetG={proteinTarget} isPro={isPro} />
         </div>
       </main>
 

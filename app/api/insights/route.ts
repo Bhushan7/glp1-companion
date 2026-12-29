@@ -3,6 +3,7 @@ import { createClient, createServiceRoleClient } from '@/lib/supabase/server'
 import { generateWeeklyInsight } from '@/lib/claude'
 import type { HealthLog } from '@/types/database'
 import { IS_FREE_PERIOD } from '@/lib/config'
+import { getLatestWeightKg } from '@/lib/protein'
 
 export async function POST(request: Request) {
   const supabase = createClient()
@@ -98,6 +99,7 @@ export async function POST(request: Request) {
   const { weeklyInsight, journeyInsight } = await generateWeeklyInsight(
     healthLogs,
     profile,
+    await getLatestWeightKg(admin, user.id),
     priorInsightTexts,
     recentInjections || undefined
   )

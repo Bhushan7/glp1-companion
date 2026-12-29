@@ -22,6 +22,7 @@ import { createClient } from '@/lib/supabase/server'
 import NavBar from '@/components/NavBar'
 import TaperForm from '@/components/TaperForm'
 import { generateTaperPlan } from '@/lib/claude'
+import { getLatestWeightKg } from '@/lib/protein'
 import type { HealthLog } from '@/types/database'
 
 export default async function TaperPage() {
@@ -61,7 +62,12 @@ export default async function TaperPage() {
   let taperPlan: string | null = null
   if (goals?.current_dose_mg != null && goals?.target_dose_mg != null) {
     try {
-      taperPlan = await generateTaperPlan(profile, goals, recentLogs)
+      taperPlan = await generateTaperPlan(
+        profile,
+        await getLatestWeightKg(supabase, user.id),
+        goals,
+        recentLogs
+      )
     } catch {
       taperPlan = null
     }

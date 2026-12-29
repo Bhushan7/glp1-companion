@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createClient, createServiceRoleClient } from '@/lib/supabase/server'
 import { generateDailyInsight } from '@/lib/claude'
+import { getLatestWeightKg } from '@/lib/protein'
 
 export async function POST(request: Request) {
   const supabase = createClient()
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
       energy_level,
       food_noise_level,
       notes,
-    })
+    }, await getLatestWeightKg(admin, user.id))
 
     if (savedLog?.id && daily_insight_text) {
       await admin
