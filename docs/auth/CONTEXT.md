@@ -84,6 +84,9 @@ after the account is deleted).
 - Nothing deletes old rows yet.
 - For detail behind a `server_error`, read Supabase Dashboard → Logs → Auth.
 
+`009_waitlist_unique_email.sql` allows one waitlist row per
+`lower(trim(email))`. The API treats a repeat signup as success.
+
 ## Account deletion
 
 After `008_cascade_user_deletes.sql`, deleting a user in Supabase (Authentication
@@ -114,7 +117,6 @@ Production is looser than a database built from the repo:
 |---|---|---|
 | `health_logs.energy_level` 1 to 5 check | missing (the log API checks it) | present |
 | `health_logs.log_date`, `weekly_insights.week_ending`, waitlist fields | nullable | `NOT NULL` |
-| `waitlist_signups.email` | not unique, so the API's duplicate handling never triggers | unique |
 | (user, date) indexes on `health_logs`, `weekly_insights` | only the unique key on `health_logs` | present |
 
 `007_weekly_insights_read_only.sql` leaves users able only to read their own
