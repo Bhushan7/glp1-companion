@@ -19,7 +19,8 @@ Identity platform, phase 0. The only sign-in method is Google, through Supabase 
 Protected by middleware: `/dashboard`, `/log`, `/logs`, `/report`, `/onboarding`,
 `/injections`, `/taper`. A new protected page must be added to `config.matcher`.
 API routes are not covered: each calls `getUser()` itself. The cron routes use
-`CRON_SECRET` instead of a session.
+`CRON_SECRET` instead of a session. Vercel cron (`vercel.json`) is the only
+scheduler.
 
 ## Conventions
 
