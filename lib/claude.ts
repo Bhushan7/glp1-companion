@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import type { HealthLog } from "@/types/database";
+import { DEFAULT_WEIGHT_KG, proteinTargetG } from "@/lib/protein";
 
 const client = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -22,9 +23,8 @@ export async function generateWeeklyInsight(
     medication?: string | null;
     current_dose?: number | null;
     start_date?: string | null;
-    current_weight_kg?: number | null;
-    starting_weight_kg?: number | null;
   },
+  latestWeightKg: number | null,
   priorInsights: string[],
   recentInjections?: Injection[]
 ): Promise<{ weeklyInsight: string; journeyInsight: string }> {
@@ -37,8 +37,11 @@ export async function generateWeeklyInsight(
     })
     .join("\n");
 
-  const weightKg = profile.current_weight_kg ?? profile.starting_weight_kg ?? 80;
-  const proteinTarget = Math.round(weightKg * 1.2);
+  const proteinTarget = proteinTargetG(latestWeightKg);
+  const weightSentence =
+    latestWeightKg != null
+      ? `Their body weight is approximately ${latestWeightKg}kg.`
+      : `They have not logged a weight, so the target assumes ${DEFAULT_WEIGHT_KG}kg.`;
 
   const proteinLogs = logs.filter((l) => l.protein_grams != null);
   const avgProtein =
@@ -108,7 +111,7 @@ export async function generateWeeklyInsight(
 Here are their health logs for the past week:
 ${logSummary}
 
-Their body weight is approximately ${weightKg}kg. Their daily protein target is ${proteinTarget}g (1.2g per kg of body weight). Their average protein intake this week was ${avgProtein != null ? `${avgProtein}g` : "not logged"}.
+${weightSentence} Their daily protein target is ${proteinTarget}g (1.2g per kg of body weight). Their average protein intake this week was ${avgProtein != null ? `${avgProtein}g` : "not logged"}.
 ${proteinDeficit ? `\nCRITICAL: This user is averaging less than 50% of their protein target. They are at significant risk of losing muscle mass, not just fat. This must be prominently addressed.` : ""}
 
 Write a personalised weekly insight in plain prose — no bullet points, no markdown, no bold text, no headers. Write exactly 4 paragraphs:
@@ -187,9 +190,8 @@ export async function generateTaperPlan(
     medication?: string | null;
     current_dose?: number | null;
     start_date?: string | null;
-    current_weight_kg?: number | null;
-    starting_weight_kg?: number | null;
   },
+  latestWeightKg: number | null,
   maintenanceGoals: {
     target_weight_kg?: number | null;
     taper_start_date?: string | null;
@@ -199,8 +201,6 @@ export async function generateTaperPlan(
   },
   recentLogs: HealthLog[]
 ): Promise<string> {
-  const weightKg = profile.current_weight_kg ?? profile.starting_weight_kg ?? 80;
-
   const avgNoiseLogs = recentLogs.filter((l) => l.food_noise_level != null);
   const avgNoise =
     avgNoiseLogs.length > 0
@@ -225,7 +225,7 @@ User context:
 - Taper goal: ${taperGoal}
 - Planned taper start: ${maintenanceGoals.taper_start_date ?? "not set yet"}
 - Target weight: ${maintenanceGoals.target_weight_kg ? `${maintenanceGoals.target_weight_kg} kg` : "not set"}
-- Current weight: approximately ${weightKg} kg
+- Current weight: ${latestWeightKg != null ? `approximately ${latestWeightKg} kg` : "not logged"}
 - Average food noise level (last 14 days): ${avgNoise !== null ? `${avgNoise}/10` : "not enough data"}
 - Average daily protein (last 14 days): ${avgProtein !== null ? `${avgProtein}g` : "not logged"}
 - User notes: ${maintenanceGoals.notes ?? "none"}
@@ -266,11 +266,14 @@ export async function generateDailyInsight(log: {
   energy_level?: number | null;
   food_noise_level?: number | null;
   notes?: string | null;
-}): Promise<string> {
-  const weightKg = log.weight_kg ?? null;
-  const proteinTarget = weightKg != null ? Math.round(weightKg * 1.2) : null;
+}, latestWeightKg: number | null): Promise<string> {
+  const proteinTarget = proteinTargetG(latestWeightKg);
+  const targetBasis =
+    latestWeightKg != null
+      ? "based on body weight"
+      : `assuming ${DEFAULT_WEIGHT_KG}kg, no weight logged`;
   const proteinPct =
-    proteinTarget && log.protein_grams != null
+    log.protein_grams != null
       ? Math.round((log.protein_grams / proteinTarget) * 100)
       : null;
 
@@ -285,7 +288,7 @@ Today's log:
 - Date: ${log.log_date}
 - Weight: ${log.weight_kg != null ? `${log.weight_kg} kg` : "not logged"}
 - Dose: ${log.dose_mg != null ? `${log.dose_mg} mg` : "not logged"}
-- Protein: ${log.protein_grams != null ? `${log.protein_grams}g` : "not logged"}${proteinTarget != null ? ` (daily target: ${proteinTarget}g based on body weight)` : ""}${proteinPct != null ? ` — ${proteinPct}% of target` : ""}
+- Protein: ${log.protein_grams != null ? `${log.protein_grams}g` : "not logged"} (daily target: ${proteinTarget}g ${targetBasis})${proteinPct != null ? ` — ${proteinPct}% of target` : ""}
 - Water: ${log.water_oz != null ? `${log.water_oz} oz` : "not logged"}
 - Energy: ${log.energy_level != null ? `${log.energy_level}/5` : "not logged"}
 - Food noise: ${log.food_noise_level != null ? `${log.food_noise_level}/10` : "not logged"}

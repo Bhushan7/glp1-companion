@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceRoleClient } from '@/lib/supabase/server'
 import { generateWeeklyInsight } from '@/lib/claude'
 import { sendWeeklyEmail } from '@/lib/loops'
+import { getLatestWeightKg } from '@/lib/protein'
 import type { UserProfile, HealthLog } from '@/types/database'
 
 export async function GET(request: Request) {
@@ -52,6 +53,7 @@ export async function GET(request: Request) {
       const { weeklyInsight, journeyInsight } = await generateWeeklyInsight(
         logs as HealthLog[],
         user,
+        await getLatestWeightKg(admin, user.id),
         priorInsights
       )
 

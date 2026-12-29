@@ -19,7 +19,8 @@ Identity platform, phase 0. The only sign-in method is Google, through Supabase 
 Protected by middleware: `/dashboard`, `/log`, `/logs`, `/report`, `/onboarding`,
 `/injections`, `/taper`. A new protected page must be added to `config.matcher`.
 API routes are not covered: each calls `getUser()` itself. The cron routes use
-`CRON_SECRET` instead of a session.
+`CRON_SECRET` instead of a session. Vercel cron (`vercel.json`) is the only
+scheduler.
 
 ## Conventions
 
@@ -83,6 +84,22 @@ after the account is deleted).
 - Nothing deletes old rows yet.
 - For detail behind a `server_error`, read Supabase Dashboard → Logs → Auth.
 
+`009_waitlist_unique_email.sql` allows one waitlist row per
+`lower(trim(email))`. The API treats a repeat signup as success.
+
+## Account deletion
+
+After `008_cascade_user_deletes.sql`, deleting a user in Supabase (Authentication
+→ Users) permanently deletes their profile, logs, insights, injections,
+maintenance goals and feedback. `auth_events` rows stay, with `user_id` cleared.
+Users cannot delete their own profile row, and the app has no delete button.
+
+## Protein target
+
+`lib/protein.ts` is the only place it is calculated: 1.2 g per kg of the latest
+logged `weight_kg` by `log_date`, however old, or 80 kg if none is logged. The
+dashboard, off-ramp score and weekly and daily AI prompts use it.
+
 ## Database
 
 Migrations in `supabase/migrations/` are applied by hand in the SQL editor, in
@@ -98,10 +115,8 @@ Production is looser than a database built from the repo:
 
 | Item | Production | Built from the repo |
 |---|---|---|
-| Foreign keys on `users_profile.id`, `health_logs.user_id`, `weekly_insights.user_id` | no `ON DELETE CASCADE` | cascade |
 | `health_logs.energy_level` 1 to 5 check | missing (the log API checks it) | present |
 | `health_logs.log_date`, `weekly_insights.week_ending`, waitlist fields | nullable | `NOT NULL` |
-| `waitlist_signups.email` | not unique, so the API's duplicate handling never triggers | unique |
 | (user, date) indexes on `health_logs`, `weekly_insights` | only the unique key on `health_logs` | present |
 
 `007_weekly_insights_read_only.sql` leaves users able only to read their own
